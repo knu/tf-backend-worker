@@ -23,8 +23,8 @@ describe("worker", () => {
 
   describe("authorization", () => {
     describe("without authorization", () => {
-      it("returns 401", async () => {
-        const res = await doRequest("GET", "http://localhost/foo", {
+      it.each(["foo", "nested/foo"])("returns 401 for %s", async (path) => {
+        const res = await doRequest("GET", `http://localhost/${path}`, {
           headers: {},
         });
 
@@ -33,8 +33,8 @@ describe("worker", () => {
     });
 
     describe("with wrong authorization", () => {
-      it("returns 401", async () => {
-        const res = await doRequest("GET", "http://localhost/foo", {
+      it.each(["foo", "nested/foo"])("returns 401 for %s", async (path) => {
+        const res = await doRequest("GET", `http://localhost/${path}`, {
           headers: authHeaders("wronguser", "wrongpassword"),
         });
 
@@ -43,11 +43,14 @@ describe("worker", () => {
     });
 
     describe("with correct authorization", () => {
-      it("returns a non-401 response", async () => {
-        const res = await doRequest("GET", "http://localhost/foo");
+      it.each(["foo", "nested/foo"])(
+        "returns a non-401 response for %s",
+        async (path) => {
+          const res = await doRequest("GET", `http://localhost/${path}`);
 
-        expect(res.status).toBe(404);
-      });
+          expect(res.status).toBe(404);
+        },
+      );
     });
   });
 
@@ -71,28 +74,28 @@ describe("worker", () => {
   });
 
   describe("CRUD", () => {
-    it("works", async () => {
+    it.each(["foo", "nested/foo"])("works for %s", async (path) => {
       let res;
       const data = { foo: "bar" };
 
-      res = await doRequest("LOCK", "http://localhost/foo");
+      res = await doRequest("LOCK", `http://localhost/${path}`);
       expect(res.ok).toBe(true);
 
-      res = await doRequest("POST", "http://localhost/foo", {
+      res = await doRequest("POST", `http://localhost/${path}`, {
         body: JSON.stringify(data),
       });
 
-      res = await doRequest("GET", "http://localhost/foo");
+      res = await doRequest("GET", `http://localhost/${path}`);
       expect(res.ok).toBe(true);
       expect(await res.json()).toEqual(data);
 
-      res = await doRequest("UNLOCK", "http://localhost/foo");
+      res = await doRequest("UNLOCK", `http://localhost/${path}`);
       expect(res.ok).toBe(true);
 
-      res = await doRequest("DELETE", "http://localhost/foo");
+      res = await doRequest("DELETE", `http://localhost/${path}`);
       expect(res.ok).toBe(true);
 
-      res = await doRequest("GET", "http://localhost/foo");
+      res = await doRequest("GET", `http://localhost/${path}`);
       expect(res.status).toBe(404);
     });
   });
